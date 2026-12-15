@@ -1,0 +1,10 @@
+.git
+.github
+.next
+node_modules
+data
+.env*.local
+*.md
+compose.yml
+deploy
+.env
