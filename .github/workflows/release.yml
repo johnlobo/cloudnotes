@@ -27,7 +27,7 @@ jobs:
             fi
           done
   image:
-    needs: preflight:
+    needs: preflight
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
