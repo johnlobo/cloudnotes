@@ -55,7 +55,7 @@ Estas pruebas usan usuarios y tokens locales; la ventana emergente real de Rauth
 - `deploy/cloudnotes.caddy`: sitio provisional `notes.vps1.digitalpartners.es`, separado del API `cloudnotes.apps.vps1.digitalpartners.es`.
 - GitHub Actions: comprobaciones en CI y, al publicar una release, imagen GHCR y despliegue SSH en `/home/ubuntu/docker/cloudnotes`.
 
-La acción presupone un repositorio `johnlobo/cloudnotes` y los secretos `SSH_HOST`, `SSH_PORT`, `SSH_USER` y `SSH_PRIVATE_KEY`, además del entorno `production`. Hay que copiar previamente `compose.yml` al directorio del VPS y añadir/validar el bloque de Caddy conservando una copia de su configuración. Estos archivos no crean el repositorio ni publican el sitio por sí solos.
+La acción presupone un repositorio `johnlobo/cloudnotes` y los secretos `SSH_HOST`, `SSH_PORT`, `SSH_USER` y `SSH_PRIVATE_KEY`, además del entorno `production`. La release comprueba que los cuatro secretos SSH estén configurados antes de construir la imagen. `deploy/install.sh` prepara `/home/ubuntu/docker/cloudnotes`, instala Compose, espera a que la aplicación responda y añade su bloque de Caddy si no existe, con copia de seguridad, validación y restauración en caso de fallo. Usa el Caddy existente en `/home/ubuntu/docker/caddy/Caddyfile`, su contenedor `caddy` y la red `proxy`, siguiendo Go. La acción comprueba después la URL HTTPS pública. No configura secretos ni modifica LoboBase.
 
 Las copias de los datos corresponden a LoboBase (PocketBase y adjuntos). El contenedor web no contiene una segunda base de datos. No se migra automáticamente ningún archivo SQLite de la implementación anterior.
 
