@@ -50,3 +50,5 @@ if ! grep -Eq '^[[:space:]]*notes\.vps1\.digitalpartners\.es([[:space:]]|\{)' "$
     fi
 fi
 printf '%s\n' 'CloudNotes ready: https://notes.vps1.digitalpartners.es/admin'
+
+printf 'CLOUDNOTES_DEPLOY_OK %s\n' "$source_sha"

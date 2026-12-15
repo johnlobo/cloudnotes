@@ -60,3 +60,15 @@ La acción presupone un repositorio `johnlobo/cloudnotes` y los secretos `SSH_HO
 Las copias de los datos corresponden a LoboBase (PocketBase y adjuntos). El contenedor web no contiene una segunda base de datos. No se migra automáticamente ningún archivo SQLite de la implementación anterior.
 
 [Esquema e instrucciones de importación](docs/lobobase-schema.md).
+
+### Clave SSH de despliegue
+
+La clave de LinkSafe en este VPS tiene un comando forzado que solo ejecuta su propio despliegue, por lo que no sirve para CloudNotes. Los secretos de host, puerto y usuario se reutilizan; `SSH_PRIVATE_KEY` de CloudNotes contiene una clave nueva y exclusiva. Su parte pública está en `deploy/cloudnotes-ci.pub`. Nunca se guarda la parte privada en el repositorio.
+
+Antes del primer despliegue, un administrador debe autorizarla una sola vez en el VPS, como `ubuntu`:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/johnlobo/cloudnotes/main/deploy/authorize-cloudnotes-key.sh | bash
+```
+
+El script conserva las claves existentes y añade la de CloudNotes con `restrict` (sin PTY ni reenvíos SSH). Esta clave permite ejecutar los comandos necesarios para instalar el contenedor y configurar Caddy con los permisos del usuario de despliegue. El workflow exige además un marcador con el SHA desplegado: una clave que ejecute otro comando forzado no se considera un despliegue correcto.

@@ -49,6 +49,7 @@ jobs:
     environment: production
     steps:
       - uses: appleboy/ssh-action@v1
+        id: ssh
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GHCR_USER: ${{ github.actor }}
@@ -59,6 +60,7 @@ jobs:
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           envs: GHCR_TOKEN,GHCR_USER,SOURCE_SHA
+          capture_stdout: true
           script: |
             set -eu
             printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
@@ -66,5 +68,14 @@ jobs:
             trap 'rm -rf "$install_dir"' EXIT
             curl -fsSL "https://raw.githubusercontent.com/johnlobo/cloudnotes/$SOURCE_SHA/deploy/install.sh" -o "$install_dir/install.sh"
             bash "$install_dir/install.sh" "$SOURCE_SHA"
+      - name: Verify CloudNotes installer actually ran
+        env:
+          DEPLOY_OUTPUT: ${{ steps.ssh.outputs.stdout }}
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          if ! grep -Fxq "CLOUDNOTES_DEPLOY_OK $SOURCE_SHA" <<< "$DEPLOY_OUTPUT"; then
+            echo "::error::The SSH key did not execute the CloudNotes installer. Check server-side forced-command restrictions."
+            exit 1
+          fi
       - name: Verify public website
         run: curl --fail --silent --show-error --retry 12 --retry-all-errors --retry-delay 5 https://notes.vps1.digitalpartners.es/admin -o /dev/null
