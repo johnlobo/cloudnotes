@@ -6,7 +6,13 @@ import assert from 'node:assert/strict';
  if(!origin||new URL(origin).hostname!=='127.0.0.1')throw new Error('Loopback test origin required');
  const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
  try{
-  const anon=await browser.newPage();await anon.goto(origin+'/admin');await anon.getByRole('button',{name:'Entrar con LoboBase'}).waitFor();await anon.close();
+  const anon=await browser.newPage();await anon.goto(origin+'/admin');await anon.getByRole('link',{name:'Entrar con LoboBase'}).waitFor();
+  const popupEvents=[];anon.on('popup',()=>popupEvents.push(true));
+  await anon.getByRole('link',{name:'Entrar con LoboBase'}).click();
+  try{await anon.getByRole('heading',{name:'Todas las notas',exact:true}).waitFor();}catch{throw Error('Same-tab test login failed at '+new URL(anon.url()).pathname+': '+(await anon.locator('.login-error').allTextContents()).join(' '));}
+  assert.equal(popupEvents.length,0,'Login must stay in the same tab');
+  assert.equal((await anon.request.get(origin+'/api/session')).status(),200);
+  await anon.close();
   const context=await browser.newContext({viewport:{width:1440,height:1000}});
   const [name,value]=process.env.CN_TEST_COOKIE.split('=');
   await context.addCookies([{name,value,url:origin,httpOnly:true,sameSite:'Lax'}]);
@@ -28,9 +34,9 @@ import assert from 'node:assert/strict';
   await page.locator('.note-list .loading').waitFor({state:'hidden'});
   await page.screenshot({path:'/tmp/cloudnotes-mobile.png',fullPage:true});
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Mobile horizontal overflow');
-  await page.getByRole('button',{name:'Abrir menú'}).click();await page.getByRole('button',{name:'Cerrar sesión'}).click();await page.getByRole('button',{name:'Entrar con LoboBase'}).waitFor();
+  await page.getByRole('button',{name:'Abrir menú'}).click();await page.getByRole('button',{name:'Cerrar sesión'}).click();await page.getByRole('link',{name:'Entrar con LoboBase'}).waitFor();
   assert.equal((await page.request.get(origin+'/api/session')).status(),401);
   assert.deepEqual(errors,[]);
-  console.log('PASS: browser login gate, note editing/autosave/reload, mobile notebook creation and logout');
+  console.log('PASS: browser same-tab OAuth login with PKCE, note editing/autosave/reload, mobile notebook creation and logout');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e.message);process.exitCode=1;});

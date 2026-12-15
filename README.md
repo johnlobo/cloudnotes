@@ -12,13 +12,13 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Abre `http://localhost:3000/admin` y pulsa **Entrar con LoboBase**. El botón abre el acceso OIDC de PocketBase en una ventana emergente. No hay contraseñas propias, usuario simulado ni claves de administrador en la web. No se crean datos de ejemplo automáticamente.
+Abre `http://localhost:3000/admin` y pulsa **Entrar con LoboBase**. El enlace redirige a LoboBase en la misma pestaña y regresa a `/auth/callback`, sin ventanas emergentes ni dependencia del canal SSE de PocketBase. No hay contraseñas propias, usuario simulado ni claves de administrador en la web. No se crean datos de ejemplo automáticamente.
 
 `NEXT_PUBLIC_POCKETBASE_URL` es el endpoint público de la app (fijado al construir la web); `POCKETBASE_URL` permite cambiar el endpoint que usa el servidor; `PUBLIC_BASE_URL` debe coincidir exactamente con el origen del navegador para las comprobaciones CSRF. En desarrollo puedes apuntar a una app de pruebas para separar los datos.
 
 ## Sesión y datos
 
-El login usa `users.authWithOAuth2({ provider: 'oidc' })` con un almacén de autenticación en memoria. Tras el login, la web intercambia el token por una cookie propia HttpOnly/SameSite=Lax (Secure cuando el origen usa HTTPS). Al arrancar y en las operaciones de API, el servidor valida y renueva la sesión mediante `users.authRefresh()`. Cada petición crea su propia instancia del SDK con el token del usuario; no se comparten sesiones entre usuarios ni se usan credenciales de administrador. Los errores de red no se confunden con una sesión caducada.
+El servidor obtiene la configuración OIDC de PocketBase, conserva el verificador PKCE y un estado aleatorio en memoria durante cinco minutos y vincula el intento al navegador con una cookie opaca HttpOnly/SameSite=Lax (con prefijo `__Host-` y Secure en HTTPS). El callback valida y consume el estado una sola vez; canjea el código mediante `users.authWithOAuth2Code()` y guarda la sesión en una cookie HttpOnly/SameSite=Lax. Un reinicio o un intento caducado requiere volver a pulsar el enlace de acceso. Al arrancar y en las operaciones de API, el servidor valida y renueva la sesión mediante `users.authRefresh()`. Cada petición crea su propia instancia del SDK con el token del usuario; no se comparten sesiones entre usuarios ni se usan credenciales de administrador. Los errores de red no se confunden con una sesión caducada.
 
 Los datos y adjuntos se guardan en PocketBase. Las reglas importadas controlan el propietario y las relaciones. El servidor sanea el HTML, valida los adjuntos referenciados y envía `X-Expected-Version` al guardar para evitar sobrescribir cambios de otra ventana. Si hay un conflicto, conserva el borrador y permite descargarlo antes de abrir la versión del servidor.
 
@@ -72,3 +72,7 @@ curl -fsSL https://raw.githubusercontent.com/johnlobo/cloudnotes/main/deploy/aut
 ```
 
 El script conserva las claves existentes y añade la de CloudNotes con `restrict` (sin PTY ni reenvíos SSH). Esta clave permite ejecutar los comandos necesarios para instalar el contenedor y configurar Caddy con los permisos del usuario de despliegue. El workflow exige además un marcador con el SHA desplegado: una clave que ejecute otro comando forzado no se considera un despliegue correcto.
+
+### Callback OIDC de CloudNotes
+
+El cliente Rauthy `app-cloudnotes` debe autorizar `https://notes.vps1.digitalpartners.es/auth/callback` además de la ruta original de PocketBase. El workflow manual `Configure same-tab CloudNotes login` añade solo esa URL, con una copia previa de la configuración en el VPS y verificación de que se conservan los demás ajustes, incluida la restricción `cloudnotes-users`. La clave del panel se utiliza dentro del VPS y no sale en logs ni llega al navegador. No modifica `users`, colecciones, grupos ni usuarios de Rauthy.

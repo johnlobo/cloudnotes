@@ -4,6 +4,11 @@ Usage: python3 scripts/check-pocketbase-schema.py --pocketbase /path/to/pocketba
 No access to the production API or credentials is required.
 """
 import argparse
+import base64
+import hashlib
+import http.server
+import threading
+import urllib.parse
 import json
 import os
 from pathlib import Path
@@ -72,7 +77,7 @@ def main():
             expect(request('PATCH', '/api/collections/users', {'passwordAuth': {'enabled': True}}, admin), 200)
             users = []
             for email in ['alice@example.test', 'bob@example.test']:
-                user = create('users', {'email': email, 'password': password, 'passwordConfirm': password}, admin)
+                user = create('users', {'email': email, 'password': password, 'passwordConfirm': password, 'verified': True}, admin)
                 token = expect(request('POST', '/api/collections/users/auth-with-password', {'identity': email, 'password': password}), 200)['token']
                 users.append((user['id'], token))
             alice, atoken = users[0]
@@ -162,6 +167,47 @@ def main():
                     sock.bind(('127.0.0.1', 0))
                     web_port = sock.getsockname()[1]
                 origin = f'http://127.0.0.1:{web_port}'
+                grants = {}
+                token_requests = []
+                class IdentityProvider(http.server.BaseHTTPRequestHandler):
+                    def log_message(self, *_):
+                        pass
+                    def send_json(self, status, value):
+                        self.send_response(status)
+                        self.send_header('Content-Type', 'application/json')
+                        self.end_headers()
+                        self.wfile.write(json.dumps(value).encode())
+                    def do_GET(self):
+                        parsed = urllib.parse.urlparse(self.path)
+                        if parsed.path == '/authorize':
+                            query = urllib.parse.parse_qs(parsed.query)
+                            redirect = query['redirect_uri'][0]
+                            if redirect != origin+'/auth/callback':
+                                return self.send_json(400, {'error': 'invalid_redirect_uri'})
+                            code = secrets.token_urlsafe(16)
+                            grants[code] = (query['code_challenge'][0], redirect)
+                            callback = redirect+'?'+urllib.parse.urlencode({'code': code, 'state': query['state'][0]})
+                            self.send_response(302)
+                            self.send_header('Location', callback)
+                            self.end_headers()
+                        elif parsed.path == '/userinfo':
+                            self.send_json(200, {'sub': 'local-alice', 'email': 'alice@example.test', 'email_verified': True, 'name': 'Alice'})
+                        else:
+                            self.send_json(404, {})
+                    def do_POST(self):
+                        fields = urllib.parse.parse_qs(self.rfile.read(int(self.headers['Content-Length'])).decode())
+                        token_requests.append(fields)
+                        grant = grants.pop(fields.get('code', [''])[0], None)
+                        verifier = fields.get('code_verifier', [''])[0]
+                        challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip('=')
+                        if not grant or challenge != grant[0] or fields.get('redirect_uri', [''])[0] != grant[1]:
+                            return self.send_json(400, {'error': 'invalid_grant'})
+                        self.send_json(200, {'access_token': 'local-token', 'token_type': 'Bearer', 'expires_in': 3600})
+                identity = http.server.ThreadingHTTPServer(('127.0.0.1', 0), IdentityProvider)
+                identity_thread = threading.Thread(target=identity.serve_forever, daemon=True)
+                identity_thread.start()
+                identity_url = f'http://127.0.0.1:{identity.server_port}'
+                expect(request('PATCH', '/api/collections/users', {'oauth2': {'enabled': True, 'providers': [{'name': 'oidc', 'displayName': 'Local test identity', 'clientId': 'local-client', 'clientSecret': 'local-client-secret', 'pkce': True, 'authURL': identity_url+'/authorize', 'tokenURL': identity_url+'/token', 'userInfoURL': identity_url+'/userinfo'}]}}, admin), 200)
                 project = Path(__file__).resolve().parents[1]
                 web_env = {**os.environ, 'POCKETBASE_URL': base, 'PUBLIC_BASE_URL': origin}
                 web_log = tempfile.TemporaryFile()
@@ -224,8 +270,9 @@ def main():
                     # Browser checks reuse only local test tokens and a local PocketBase endpoint.
                     browser_env = {**web_env, 'CN_TEST_ORIGIN': origin, 'CN_TEST_COOKIE': acookie, 'CN_TEST_NOTE': api_note['id']}
                     checked = subprocess.run(['node', str(project/'scripts/check-browser.mjs')], env=browser_env, capture_output=True, text=True)
-                    assert checked.returncode == 0, checked.stdout+'\n'+checked.stderr
+                    assert checked.returncode == 0, checked.stdout+'\n'+checked.stderr+f' (local token exchanges: {len(token_requests)})'
                     print(checked.stdout.strip())
+                    assert token_requests and all('code_verifier' in t for t in token_requests), 'OAuth PKCE was not exercised'
                     status, _, cleared = web_request('DELETE', '/api/session', cookie=acookie)
                     assert status == 200 and cleared == 'cloudnotes_pb='
                     print('PASS: web sessions, CSRF, note save/search/conflicts, private files and ENEX deduplication')
@@ -233,6 +280,8 @@ def main():
                     web.terminate()
                     web.wait(timeout=10)
                     web_log.close()
+                    identity.shutdown()
+                    identity.server_close()
             # The dashboard's Merge checkbox is the inverse of deleteMissing.
             rejected = request('PUT', '/api/collections/import', {'collections': schema, 'deleteMissing': True}, admin)
             assert rejected[0] == 400, rejected

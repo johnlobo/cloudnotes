@@ -1,0 +1,25 @@
+name: Configure same-tab CloudNotes login
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  configure:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: appleboy/ssh-action@v1
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          port: ${{ secrets.SSH_PORT }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          envs: SOURCE_SHA
+          script: |
+            set -eu
+            work_dir="$(mktemp -d)"
+            trap 'rm -rf "$work_dir"' EXIT
+            curl -fsSL "https://raw.githubusercontent.com/johnlobo/cloudnotes/$SOURCE_SHA/deploy/configure-login-callback.py" -o "$work_dir/configure.py"
+            python3 "$work_dir/configure.py"
