@@ -24,6 +24,12 @@ Los datos y adjuntos se guardan en PocketBase. Las reglas importadas controlan e
 
 Las imágenes y descargas pasan por la API autenticada de CloudNotes. El servidor solicita el token temporal del archivo a PocketBase; las notas solo conservan referencias estables `/api/attachments/<id>`. No se graban tokens caducables en el HTML. Al salir se borra la sesión de CloudNotes; la sesión de Rauthy permanece abierta, como describe LoboBase.
 
+## Pegar imágenes
+
+Copia una imagen o captura al portapapeles, coloca el cursor en el contenido de una nota y pulsa **Ctrl+V** (o **Cmd+V** en Mac). Se pueden pegar varias imágenes; se suben como adjuntos privados y se insertan en la posición original del cursor. El editor muestra el progreso durante la subida y guarda el contenido automáticamente. El pegado de texto conserva su comportamiento habitual.
+
+Se admiten PNG, JPEG, GIF, WebP y AVIF de hasta 20 MiB por imagen. Copiar solamente una dirección de imagen pega la dirección como texto. Si una subida falla, se muestra el error y no se inserta una imagen rota; los archivos que se hayan subido correctamente permanecen como adjuntos de la nota.
+
 ## Evernote
 
 Selecciona un archivo `.enex` de hasta 50 MiB y 2000 notas, revisa la vista previa y elige una libreta de destino. Se conservan etiquetas, fechas originales (`source_created` y `source_updated`) y adjuntos de hasta 20 MiB. El SHA-256 evita repetir una nota ya importada, incluso si está en la papelera. Los enlaces internos, el texto cifrado y las imágenes remotas se notifican para revisión.

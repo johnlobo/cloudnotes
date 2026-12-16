@@ -27,6 +27,67 @@ import assert from 'node:assert/strict';
   await page.screenshot({path:'/tmp/cloudnotes-desktop.png',fullPage:true});
   await page.reload();await page.locator('.note-card').filter({hasText:'Edición desde el navegador'}).click();
   await page.getByLabel('Contenido de la nota').waitFor();assert((await page.getByLabel('Contenido de la nota').innerText()).includes('Una idea guardada'));
+  // Native Ctrl+V uploads the clipboard image at the cursor and survives reload.
+  await context.grantPermissions(['clipboard-read','clipboard-write']);
+  const content=page.getByLabel('Contenido de la nota');
+  await content.fill('AntesDespués');
+  await page.waitForFunction(async id=>(await (await fetch('/api/notes/'+id)).json()).content.includes('AntesDespués'),process.env.CN_TEST_NOTE);
+  await page.waitForFunction(()=>document.querySelector('.save-status')?.textContent?.trim()==='Guardado');
+  await page.evaluate(async()=>{
+   const canvas=document.createElement('canvas');canvas.width=4;canvas.height=4;canvas.getContext('2d').fillRect(0,0,4,4);
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+   await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);
+  });
+  await content.evaluate(element=>{
+   element.focus();const range=document.createRange();range.setStart(element.querySelector('p').firstChild,5);range.collapse(true);
+   const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);document.dispatchEvent(new Event('selectionchange'));
+  });
+  await page.waitForFunction(()=>window.getSelection()?.anchorOffset===5);
+  await page.keyboard.press('Control+V');
+  await page.locator('.note-content img').waitFor();
+  await page.waitForFunction(async id=>(await (await fetch('/api/notes/'+id)).json()).content.includes('<img'),process.env.CN_TEST_NOTE);
+  await page.waitForFunction(()=>document.querySelector('.save-status')?.textContent?.trim()==='Guardado');
+  let pasted=await (await page.request.get(origin+'/api/notes/'+process.env.CN_TEST_NOTE)).json();
+  assert(pasted.content.indexOf('Antes')<pasted.content.indexOf('<img')&&pasted.content.indexOf('<img')<pasted.content.indexOf('Después'),'Paste lost its cursor position: '+pasted.content);
+  assert(!pasted.content.includes('data:image/'),'Images must use private attachments');
+  const src=await page.locator('.note-content img').getAttribute('src');assert(src.startsWith('/api/attachments/'));
+  const anonymous=await browser.newContext();assert.equal((await anonymous.request.get(origin+src)).status(),401);await anonymous.close();
+  await page.reload();await page.locator('.note-card').filter({hasText:'Edición desde el navegador'}).click();
+  await page.locator('.note-content img').waitFor();
+  await page.waitForFunction(()=>document.querySelector('.note-content img')?.naturalWidth>0);
+  // Ordinary text still pastes normally, alongside existing image nodes.
+  await page.getByLabel('Contenido de la nota').focus();await page.keyboard.press('Control+End');
+  await page.evaluate(()=>navigator.clipboard.writeText(' texto pegado'));
+  await page.keyboard.press('Control+V');
+  await page.waitForFunction(()=>document.querySelector('.note-content')?.textContent.includes('texto pegado'));
+  // A clipboard can contain multiple files plus an HTML image preview: insert each file only once.
+  await page.getByLabel('Contenido de la nota').evaluate(async element=>{
+   const canvas=document.createElement('canvas');canvas.width=3;canvas.height=3;canvas.getContext('2d').fillRect(0,0,3,3);
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+   const transfer=new DataTransfer();transfer.items.add(new File([blob],'primera.png',{type:'image/png'}));transfer.items.add(new File([blob],'segunda.png',{type:'image/png'}));
+   transfer.setData('text/html','<img src="data:image/png;base64,preview">');
+   element.dispatchEvent(new ClipboardEvent('paste',{clipboardData:transfer,bubbles:true,cancelable:true}));
+  });
+  await page.waitForFunction(()=>document.querySelectorAll('.note-content img').length===3);
+  await page.waitForFunction(async id=>((await (await fetch('/api/notes/'+id)).json()).content.match(/<img/g)||[]).length===3,process.env.CN_TEST_NOTE);
+  await page.waitForFunction(()=>document.querySelector('.save-status')?.textContent?.trim()==='Guardado');
+  // A failed upload must leave the note intact, without broken images or data URLs.
+  await page.route('**/api/notes/*/attachments',route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'Subida de imagen no disponible (prueba)'})}));
+  await page.getByLabel('Contenido de la nota').evaluate(async element=>{
+   const canvas=document.createElement('canvas');canvas.width=2;canvas.height=2;
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+   const transfer=new DataTransfer();transfer.items.add(new File([blob],'error.png',{type:'image/png'}));
+   element.dispatchEvent(new ClipboardEvent('paste',{clipboardData:transfer,bubbles:true,cancelable:true}));
+  });
+  await page.getByRole('alert').filter({hasText:'Subida de imagen no disponible'}).waitFor();
+  assert.equal(await page.locator('.note-content img').count(),3);
+  await page.unroute('**/api/notes/*/attachments');await page.getByRole('button',{name:'Cerrar aviso'}).click();
+  await page.reload();await page.locator('.note-card').filter({hasText:'Edición desde el navegador'}).click();
+  await page.waitForFunction(()=>document.querySelectorAll('.note-content img').length===3);
+  pasted=await (await page.request.get(origin+'/api/notes/'+process.env.CN_TEST_NOTE)).json();
+  assert(!pasted.content.includes('data:image/'));assert(pasted.content.includes('texto pegado'));
+  assert.equal(pasted.attachments.filter(a=>a.mime==='image/png').length,3);
+  console.log('PASS: native image paste at cursor, private storage, multiple images, normal text, upload failure and persistence');
   await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'Notas',exact:true}).click();
   await page.getByRole('button',{name:'Abrir menú'}).click();await page.getByRole('button',{name:'Nueva libreta',exact:true}).click();
   await page.getByLabel('Nombre de la libreta').fill('Desde el móvil');await page.getByRole('button',{name:'Crear libreta',exact:true}).click();await page.getByRole('dialog').waitFor({state:'hidden'});
