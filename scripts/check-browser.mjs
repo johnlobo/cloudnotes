@@ -87,6 +87,49 @@ import assert from 'node:assert/strict';
   pasted=await (await page.request.get(origin+'/api/notes/'+process.env.CN_TEST_NOTE)).json();
   assert(!pasted.content.includes('data:image/'));assert(pasted.content.includes('texto pegado'));
   assert.equal(pasted.attachments.filter(a=>a.mime==='image/png').length,3);
+  // Click selection, native clipboard actions, toolbar actions, undo and save/reload.
+  async function imageCount(count){
+   await page.waitForFunction(count=>document.querySelectorAll('.note-content img').length===count,count);
+   await page.waitForFunction(async({id,count})=>((await(await fetch('/api/notes/'+id)).json()).content.match(/<img/g)||[]).length===count,{id:process.env.CN_TEST_NOTE,count});
+   await page.waitForFunction(()=>document.querySelector('.save-status')?.textContent?.trim()==='Guardado');
+  }
+  async function imageClipboardReady(){
+   await page.waitForFunction(async()=>{for(const item of await navigator.clipboard.read())if(item.types.includes('text/html')&&(await(await item.getType('text/html')).text()).includes('/api/attachments/'))return true;return false;});
+   await page.getByRole('button',{name:'Copiar imagen',exact:true}).waitFor();
+  }
+  async function endOfNote(){
+   await page.getByLabel('Contenido de la nota').evaluate(element=>{element.focus();const range=document.createRange();range.selectNodeContents(element);range.collapse(false);const selection=getSelection();selection.removeAllRanges();selection.addRange(range);document.dispatchEvent(new Event('selectionchange'));});
+  }
+  await page.locator('.note-content img').first().click();
+  await page.locator('.note-content img.ProseMirror-selectednode').waitFor();
+  await page.getByRole('toolbar',{name:'Acciones de imagen'}).waitFor();
+  await page.keyboard.press('Control+C');await imageClipboardReady();
+  await endOfNote();await page.keyboard.press('Control+V');await imageCount(4);
+  await page.locator('.note-content img').first().click();await page.keyboard.press('Control+X');await imageCount(3);
+  assert(await page.getByLabel('Contenido de la nota').evaluate(e=>e===document.activeElement||e.contains(document.activeElement)),'Cut must preserve editor focus');
+  await page.keyboard.press('Control+V');await imageCount(4);
+  await page.locator('.note-content img').last().click();await page.keyboard.press('Delete');await imageCount(3);
+  await page.keyboard.press('Control+Z');await imageCount(4);
+  await page.locator('.note-content img').first().click();await page.getByRole('button',{name:'Borrar imagen',exact:true}).click();await imageCount(3);
+  await page.locator('.note-content img').first().click();await page.getByRole('button',{name:'Copiar imagen',exact:true}).click();await imageClipboardReady();
+  await page.getByRole('button',{name:'Cortar imagen',exact:true}).click();await imageCount(2);
+  await endOfNote();await page.getByRole('button',{name:'Pegar imagen',exact:true}).click();await imageCount(3);
+  await page.locator('.note-content img').last().click();await page.keyboard.press('Backspace');await imageCount(2);await page.keyboard.press('Control+Z');await imageCount(3);
+  await page.reload();await page.locator('.note-card').filter({hasText:'Edición desde el navegador'}).click();await page.waitForFunction(()=>document.querySelectorAll('.note-content img').length===3);
+  // A cut whose clipboard write fails must preserve the selected image.
+  await page.route('**/api/attachments/*',route=>route.fulfill({status:503,body:'Unavailable'}));
+  await page.locator('.note-content img').first().click();await page.getByRole('button',{name:'Cortar imagen',exact:true}).click();
+  await page.locator('.error-banner[role=alert]').waitFor();assert.equal(await page.locator('.note-content img').count(),3);
+  await page.unroute('**/api/attachments/*');await page.getByRole('button',{name:'Cerrar aviso'}).click();
+  // Copying to another note uploads an independent private attachment, rather than a forbidden foreign-note reference.
+  await page.locator('.note-content img').first().click();await page.keyboard.press('Control+C');await imageClipboardReady();
+  await page.locator('.new-note').click();await page.getByLabel('Título de la nota').fill('Destino de imagen');
+  await page.getByLabel('Contenido de la nota').focus();await page.keyboard.press('Control+V');await page.locator('.note-content img').waitFor();
+  await page.waitForFunction(()=>document.querySelector('.save-status')?.textContent?.trim()==='Guardado');
+  await page.waitForFunction(async()=>{const notes=await(await fetch('/api/notes?q=Destino%20de%20imagen')).json();if(!notes[0])return false;const n=await(await fetch('/api/notes/'+notes[0].id)).json();return n.content.includes('<img')&&n.attachments.length===1;});
+  await page.getByRole('button',{name:'Todas las notas',exact:true}).click();await page.locator('.note-card').filter({hasText:'Edición desde el navegador'}).click();
+  await page.waitForFunction(()=>document.querySelectorAll('.note-content img').length===3);
+  console.log('PASS: image click selection, keyboard and toolbar copy/cut/paste/delete, undo, persistence and cross-note private copies');
   console.log('PASS: native image paste at cursor, private storage, multiple images, normal text, upload failure and persistence');
   await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'Notas',exact:true}).click();
   await page.getByRole('button',{name:'Abrir menú'}).click();await page.getByRole('button',{name:'Nueva libreta',exact:true}).click();

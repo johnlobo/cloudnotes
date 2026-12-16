@@ -28,6 +28,8 @@ Las imágenes y descargas pasan por la API autenticada de CloudNotes. El servido
 
 Copia una imagen o captura al portapapeles, coloca el cursor en el contenido de una nota y pulsa **Ctrl+V** (o **Cmd+V** en Mac). Se pueden pegar varias imágenes; se suben como adjuntos privados y se insertan en la posición original del cursor. El editor muestra el progreso durante la subida y guarda el contenido automáticamente. El pegado de texto conserva su comportamiento habitual.
 
+Al hacer clic en una imagen se selecciona con un contorno verde y aparecen **Copiar**, **Cortar** y **Borrar**. También funcionan **Ctrl/Cmd+C**, **Ctrl/Cmd+X**, **Ctrl/Cmd+V**, **Supr/Retroceso** y **Deshacer**. El botón **Pegar imagen** de la barra permite pegar desde el portapapeles. Cortar solo quita la imagen cuando se ha copiado correctamente. Las copias entre notas se guardan como adjuntos propios de la nota de destino. Borrar o cortar elimina la imagen del contenido, conservando el archivo adjunto para permitir deshacer y reutilizarlo.
+
 Se admiten PNG, JPEG, GIF, WebP y AVIF de hasta 20 MiB por imagen. Copiar solamente una dirección de imagen pega la dirección como texto. Si una subida falla, se muestra el error y no se inserta una imagen rota; los archivos que se hayan subido correctamente permanecen como adjuntos de la nota.
 
 ## Evernote
