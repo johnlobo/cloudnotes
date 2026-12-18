@@ -1,4 +1,4 @@
-name: Inspect CloudNotes login policy
+name: Inspect Notes login policy
 on:
   workflow_dispatch:
 permissions:
@@ -31,6 +31,6 @@ jobs:
                 raise SystemExit('Could not identify one LoboBase panel container')
             env = candidates[0]
             # Keep the existing, client-scoped key inside the VPS. Return only non-secret policy fields.
-            script = """const c=JSON.parse(require('node:fs').readFileSync(0,'utf8'));fetch(c.url+'/clients/app-cloudnotes',{headers:{Authorization:'API-Key panel$'+c.key}}).then(async r=>{if(!r.ok)throw Error('Client policy read returned '+r.status);const d=await r.json();console.log(JSON.stringify({client:d.id,enabled:d.enabled,restrict_group_prefix:d.restrict_group_prefix,admin_url:c.url+'/admin'}));}).catch(e=>{console.error(e.message);process.exitCode=1;});"""
-            subprocess.run(['docker','exec','-i','cloudnotes','node','-e',script],input=json.dumps({'url':env['RAUTHY_PUBLIC_URL'].rstrip('/'),'key':env['BOOTSTRAP_API_KEY_SECRET']}).encode(),check=True)
+            script = """const c=JSON.parse(require('node:fs').readFileSync(0,'utf8'));fetch(c.url+'/clients/app-notes',{headers:{Authorization:'API-Key panel$'+c.key}}).then(async r=>{if(!r.ok)throw Error('Client policy read returned '+r.status);const d=await r.json();console.log(JSON.stringify({client:d.id,enabled:d.enabled,restrict_group_prefix:d.restrict_group_prefix,admin_url:c.url+'/admin'}));}).catch(e=>{console.error(e.message);process.exitCode=1;});"""
+            subprocess.run(['docker','exec','-i','notes','node','-e',script],input=json.dumps({'url':env['RAUTHY_PUBLIC_URL'].rstrip('/'),'key':env['BOOTSTRAP_API_KEY_SECRET']}).encode(),check=True)
             PY

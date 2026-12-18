@@ -1,12 +1,12 @@
-# CloudNotes: esquema de LoboBase
+# Notes: esquema de LoboBase
 
-API: `https://cloudnotes.apps.vps1.digitalpartners.es`.
+API: `https://notes.apps.vps1.digitalpartners.es`.
 
 ## Importar las colecciones
 
-1. Abre <https://cloudnotes.apps.vps1.digitalpartners.es/_/> y entra como administrador de esta instancia.
+1. Abre <https://notes.apps.vps1.digitalpartners.es/_/> y entra como administrador de esta instancia.
 2. En **Settings → Import collections**, selecciona `pb/colecciones.json` (o pega su contenido si el panel muestra un editor).
-3. **Activa «Merge with the existing collections»**. En **Review** no debe aparecer ninguna colección ni campo como **Deleted**. Esta casilla equivale a `deleteMissing: false` en la API. El JSON contiene solo las tres colecciones de CloudNotes, no toda la configuración de LoboBase.
+3. **Activa «Merge with the existing collections»**. En **Review** no debe aparecer ninguna colección ni campo como **Deleted**. Esta casilla equivale a `deleteMissing: false` en la API. El JSON contiene solo las tres colecciones de Notes, no toda la configuración de LoboBase.
 4. Confirma la importación. Deben aparecer `notebooks`, `notes` y `attachments`.
 5. Comprueba que `owner` apunta a `users`, que `attachments.file` está marcado como **Protected** y que no hay reglas vacías.
 
@@ -81,7 +81,7 @@ python3 scripts/check-pocketbase-schema.py --pocketbase /ruta/al/binario/pocketb
 
 Prueba importación y reimportación sin modificar `users`; reproducción del error de relación al desactivar Merge; ejecución repetida del script de ejemplos sin cambios ni duplicados; aislamiento de libretas, notas y adjuntos; bloqueo de cambios de propietario y relaciones ajenas; descargas protegidas; duplicados de importación; control de versiones; papelera, restauración y borrado en cascada.
 
-No se ha importado nada en la instancia de producción ni se ha probado aún el login real de CloudNotes con Rauthy.
+No se ha importado nada en la instancia de producción ni se ha probado aún el login real de Notes con Rauthy.
 
 ## Referencias
 
@@ -97,7 +97,7 @@ No se ha importado nada en la instancia de producción ni se ha probado aún el 
 Ejecuta solo en una app de pruebas con el esquema importado (Node 18 o posterior, `npm install pocketbase`):
 
 ```powershell
-$env:PB_URL = "https://cloudnotes-dev.apps.vps1.digitalpartners.es"
+$env:PB_URL = "https://notes-dev.apps.vps1.digitalpartners.es"
 $env:PB_ADMIN_EMAIL = "tu-correo-de-administrador"
 $cred = Get-Credential -UserName $env:PB_ADMIN_EMAIL -Message "Administrador de la app de pruebas"
 $env:PB_ADMIN_PASSWORD = $cred.GetNetworkCredential().Password
@@ -105,7 +105,7 @@ $env:OWNER_EMAIL = "tu-correo-en-rauthy"
 try { node pb/datos.mjs } finally { Remove-Item Env:PB_ADMIN_PASSWORD }
 ```
 
-La URL `cloudnotes-dev` es un ejemplo: primero crea esa app de pruebas en LoboBase o usa otra app de pruebas existente. No se ha creado automáticamente.
+La URL `notes-dev` es un ejemplo: primero crea esa app de pruebas en LoboBase o usa otra app de pruebas existente. No se ha creado automáticamente.
 
 Los usuarios ficticios se crean solo en PocketBase con contraseña aleatoria y verificados; el login por contraseña sigue deshabilitado. No se crean usuarios en Rauthy. Esos correos no pueden iniciar sesión salvo que exista una cuenta correspondiente en Rauthy; los registros sirven como muestras de aislamiento en el administrador. Para comprobar el acceso real desde la web usa dos cuentas de Rauthy autorizadas. El enlace por correo de un usuario precreado con la identidad real de Rauthy queda pendiente de probar, como señala la guía de LoboBase.
 

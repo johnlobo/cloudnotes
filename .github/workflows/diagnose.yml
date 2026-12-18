@@ -17,14 +17,14 @@ jobs:
           script: |
             set -eu
             echo 'Application containers:'
-            docker ps --format '{{.Names}} {{.Status}}' | grep -E 'cloudnotes|caddy'
+            docker ps --format '{{.Names}} {{.Status}}' | grep -E 'notes|caddy'
             echo 'Caddy mounts:'
             docker inspect caddy --format '{{range .Mounts}}{{println .Source "->" .Destination}}{{end}}'
             echo 'Expected site in host configuration:'
             grep -n -A 3 -B 1 'notes.vps1.digitalpartners.es' /home/ubuntu/docker/caddy/Caddyfile || true
             echo 'Matching TLS messages:'
-            docker logs --since 20m caddy 2>&1 | grep -E 'notes\.vps1|cloudnotes' | tail -40 || true
+            docker logs --since 20m caddy 2>&1 | grep -E 'notes\.vps1|notes' | tail -40 || true
             echo 'Local HTTPS with the public hostname:'
             curl -I --max-time 15 --connect-to notes.vps1.digitalpartners.es:443:127.0.0.1:443 https://notes.vps1.digitalpartners.es/admin || true
             echo 'Application readiness:'
-            docker exec cloudnotes node -e 'fetch("http://127.0.0.1:3000/api/session").then(r=>console.log("Session API status:",r.status))'
+            docker exec notes node -e 'fetch("http://127.0.0.1:3000/api/session").then(r=>console.log("Session API status:",r.status))'

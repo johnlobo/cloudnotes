@@ -7,7 +7,7 @@ FROM node:24-alpine AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-ARG NEXT_PUBLIC_POCKETBASE_URL=https://cloudnotes.apps.vps1.digitalpartners.es
+ARG NEXT_PUBLIC_POCKETBASE_URL=https://notes.apps.vps1.digitalpartners.es
 ENV NEXT_PUBLIC_POCKETBASE_URL=$NEXT_PUBLIC_POCKETBASE_URL NEXT_TELEMETRY_DISABLED=1
 RUN npm run lint && npm run typecheck && npm test && npm run build
 

@@ -23,12 +23,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/cloudnotes-pocketbase"
-          cd "$RUNNER_TEMP/cloudnotes-pocketbase"
+          mkdir -p "$RUNNER_TEMP/notes-pocketbase"
+          cd "$RUNNER_TEMP/notes-pocketbase"
           curl -fsSLO https://github.com/pocketbase/pocketbase/releases/download/v0.40.6/pocketbase_0.40.6_linux_amd64.zip
           curl -fsSLO https://github.com/pocketbase/pocketbase/releases/download/v0.40.6/checksums.txt
           grep ' pocketbase_0.40.6_linux_amd64.zip$' checksums.txt | sha256sum -c -
           unzip -q pocketbase_0.40.6_linux_amd64.zip pocketbase
           chmod +x pocketbase
       - name: Test rules, application and browser against disposable backend
-        run: python3 scripts/check-pocketbase-schema.py --pocketbase "$RUNNER_TEMP/cloudnotes-pocketbase/pocketbase" --web
+        run: python3 scripts/check-pocketbase-schema.py --pocketbase "$RUNNER_TEMP/notes-pocketbase/pocketbase" --web

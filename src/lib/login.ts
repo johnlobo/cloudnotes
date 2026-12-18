@@ -19,5 +19,5 @@ export class LoginStore {
   this.entries.delete(id!);return entry;
  }
 }
-const globalLogin=globalThis as typeof globalThis & {cloudnotesLogins?:LoginStore};
-export const logins=globalLogin.cloudnotesLogins??(globalLogin.cloudnotesLogins=new LoginStore());
+const globalLogin=globalThis as typeof globalThis & {notesLogins?:LoginStore};
+export const logins=globalLogin.notesLogins??(globalLogin.notesLogins=new LoginStore());

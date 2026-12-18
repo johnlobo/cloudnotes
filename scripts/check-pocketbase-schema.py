@@ -28,7 +28,7 @@ def main():
     args = parser.parse_args()
     binary = str(Path(args.pocketbase).resolve())
     schema = json.loads((Path(__file__).resolve().parents[1] / 'pb/colecciones.json').read_text())
-    with tempfile.TemporaryDirectory(prefix='cloudnotes-pb-check-') as folder:
+    with tempfile.TemporaryDirectory(prefix='notes-pb-check-') as folder:
         password = secrets.token_urlsafe(32)
         subprocess.run([binary, 'superuser', 'upsert', 'schema@example.test', password, '--dir='+folder], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         with socket.socket() as sock:
@@ -236,7 +236,7 @@ def main():
                             raise AssertionError(web_log.read().decode())
                         time.sleep(.1)
                     status, _, acookie = web_request('POST', '/api/session', headers={'Authorization': 'Bearer '+atoken})
-                    assert status == 200 and acookie.startswith('cloudnotes_pb='), status
+                    assert status == 200 and acookie.startswith('notes_pb='), status
                     _, _, bcookie = web_request('POST', '/api/session', headers={'Authorization': 'Bearer '+btoken})
                     assert web_request('GET', '/api/bootstrap')[0] == 401
                     assert web_request('POST', '/api/notebooks', {'name': 'CSRF'}, acookie, {'Origin': 'https://other.invalid'})[0] == 403
@@ -274,7 +274,7 @@ def main():
                     print(checked.stdout.strip())
                     assert token_requests and all('code_verifier' in t for t in token_requests), 'OAuth PKCE was not exercised'
                     status, _, cleared = web_request('DELETE', '/api/session', cookie=acookie)
-                    assert status == 200 and cleared == 'cloudnotes_pb='
+                    assert status == 200 and cleared == 'notes_pb='
                     print('PASS: web sessions, CSRF, note save/search/conflicts, private files and ENEX deduplication')
                 finally:
                     web.terminate()

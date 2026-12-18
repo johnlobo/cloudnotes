@@ -24,7 +24,7 @@ import assert from 'node:assert/strict';
   await page.waitForFunction(async(id)=>{const r=await fetch('/api/notes/'+id);if(!r.ok)return false;const n=await r.json();return n.title==='Edición desde el navegador'&&n.content.includes('Una idea guardada');},process.env.CN_TEST_NOTE);
   await page.waitForFunction(()=>document.querySelector('.save-status')?.textContent?.trim()==='Guardado');
   await page.locator('.note-card').filter({hasText:'Edición desde el navegador'}).waitFor();
-  await page.screenshot({path:'/tmp/cloudnotes-desktop.png',fullPage:true});
+  await page.screenshot({path:'/tmp/notes-desktop.png',fullPage:true});
   await page.reload();await page.locator('.note-card').filter({hasText:'Edición desde el navegador'}).click();
   await page.getByLabel('Contenido de la nota').waitFor();assert((await page.getByLabel('Contenido de la nota').innerText()).includes('Una idea guardada'));
   // Native Ctrl+V uploads the clipboard image at the cursor and survives reload.
@@ -136,7 +136,7 @@ import assert from 'node:assert/strict';
   await page.getByLabel('Nombre de la libreta').fill('Desde el móvil');await page.getByRole('button',{name:'Crear libreta',exact:true}).click();await page.getByRole('dialog').waitFor({state:'hidden'});
   await page.waitForFunction(()=>document.querySelector('.sidebar').getBoundingClientRect().right<=0.5);
   await page.locator('.note-list .loading').waitFor({state:'hidden'});
-  await page.screenshot({path:'/tmp/cloudnotes-mobile.png',fullPage:true});
+  await page.screenshot({path:'/tmp/notes-mobile.png',fullPage:true});
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Mobile horizontal overflow');
   await page.getByRole('button',{name:'Abrir menú'}).click();await page.getByRole('button',{name:'Cerrar sesión'}).click();await page.getByRole('link',{name:'Entrar con LoboBase'}).waitFor();
   assert.equal((await page.request.get(origin+'/api/session')).status(),401);

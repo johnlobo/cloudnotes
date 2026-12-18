@@ -57,7 +57,7 @@ async function handle(request:Request){
   throw new HttpError(404,'Ruta no encontrada');
  }catch(e){
   let status=500,message='No se pudo completar la operación. Tus cambios locales se conservan.';
-  if(e instanceof HttpError){status=e.status;message=e.message;}else if(e instanceof ClientResponseError){status=[400,401,403,404,429].includes(e.status)?e.status:503;message=status===404?'Registro no encontrado o sin permiso de acceso':status===401?'Tu sesión ha caducado. Vuelve a iniciar sesión.':status===400?'Los datos no cumplen las reglas de CloudNotes. Revisa el contenido y las colecciones importadas.':status===429?'Demasiadas solicitudes. Espera un momento.':'No se puede conectar con LoboBase.';}
+  if(e instanceof HttpError){status=e.status;message=e.message;}else if(e instanceof ClientResponseError){status=[400,401,403,404,429].includes(e.status)?e.status:503;message=status===404?'Registro no encontrado o sin permiso de acceso':status===401?'Tu sesión ha caducado. Vuelve a iniciar sesión.':status===400?'Los datos no cumplen las reglas de Notes. Revisa el contenido y las colecciones importadas.':status===429?'Demasiadas solicitudes. Espera un momento.':'No se puede conectar con LoboBase.';}
   // SDK exceptions can contain auth bodies; do not dump them into logs.
   return NextResponse.json({error:message},{status,headers:{'Cache-Control':'no-store'}});
  }

@@ -6,7 +6,7 @@ export function privateImageReference(html:string):ImageReference|null{
  const doc=new DOMParser().parseFromString(html,'text/html'),images=doc.querySelectorAll('img');
  if(images.length!==1)return null;
  const image=images[0];
- if(!image.hasAttribute('data-cloudnotes-image')&&doc.body.textContent?.trim())return null;
+ if(!image.hasAttribute('data-notes-image')&&doc.body.textContent?.trim())return null;
  try{
   const url=new URL(image.getAttribute('src')||'',location.origin);
   if(url.origin!==location.origin||!/^\/api\/attachments\/[a-z0-9-]+$/.test(url.pathname)||url.search||url.hash)return null;
@@ -15,7 +15,7 @@ export function privateImageReference(html:string):ImageReference|null{
 }
 export async function attachmentImage(reference:ImageReference):Promise<File>{
  const url=new URL(reference.src,location.origin);
- if(url.origin!==location.origin||!/^\/api\/attachments\/[a-z0-9-]+$/.test(url.pathname)||url.search||url.hash)throw new Error('La imagen no pertenece a los adjuntos de CloudNotes.');
+ if(url.origin!==location.origin||!/^\/api\/attachments\/[a-z0-9-]+$/.test(url.pathname)||url.search||url.hash)throw new Error('La imagen no pertenece a los adjuntos de Notes.');
  const response=await fetch(url.pathname,{credentials:'same-origin',cache:'no-store',redirect:'error'});
  if(!response.ok)throw new Error('No se pudo leer la imagen privada. Comprueba tu sesión y vuelve a intentarlo.');
  const blob=await response.blob();
@@ -34,7 +34,7 @@ async function clipboardPng(file:Blob):Promise<Blob>{
 }
 export function writeImageClipboard(reference:ImageReference):Promise<void>{
  if(!navigator.clipboard?.write||typeof ClipboardItem==='undefined')return Promise.reject(new Error('Tu navegador no permite copiar imágenes al portapapeles.'));
- const image=document.createElement('img');image.setAttribute('data-cloudnotes-image','true');image.src=new URL(reference.src,location.origin).href;image.alt=reference.name;
+ const image=document.createElement('img');image.setAttribute('data-notes-image','true');image.src=new URL(reference.src,location.origin).href;image.alt=reference.name;
  // Call write synchronously in the user gesture; Safari can then await the image data safely.
  return navigator.clipboard.write([new ClipboardItem({
   'image/png':attachmentImage(reference).then(clipboardPng),

@@ -1,4 +1,4 @@
 # The website has a separate hostname from its LoboBase API.
 notes.vps1.digitalpartners.es {
-    reverse_proxy cloudnotes:3000
+    reverse_proxy notes:3000
 }

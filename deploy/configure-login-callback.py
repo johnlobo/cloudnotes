@@ -19,21 +19,21 @@ for name in names:
 if len(candidates) != 1:
     raise SystemExit('Cannot identify the LoboBase panel configuration')
 env = candidates[0]
-config = {'url': env['RAUTHY_PUBLIC_URL'].rstrip('/')+'/clients/app-cloudnotes', 'key': env['BOOTSTRAP_API_KEY_SECRET']}
+config = {'url': env['RAUTHY_PUBLIC_URL'].rstrip('/')+'/clients/app-notes', 'key': env['BOOTSTRAP_API_KEY_SECRET']}
 read = """const c=JSON.parse(require('node:fs').readFileSync(0,'utf8'));fetch(c.url,{headers:{Authorization:'API-Key panel$'+c.key}}).then(async r=>{if(!r.ok)throw Error('Client read: '+r.status);console.log(JSON.stringify(await r.json()));}).catch(e=>{console.error(e.message);process.exitCode=1;});"""
 def node(script, payload):
-    return subprocess.check_output(['docker', 'exec', '-i', 'cloudnotes', 'node', '-e', script], input=json.dumps(payload).encode())
+    return subprocess.check_output(['docker', 'exec', '-i', 'notes', 'node', '-e', script], input=json.dumps(payload).encode())
 before = json.loads(node(read, config))
-assert before['id'] == 'app-cloudnotes' and before['enabled']
-assert before.get('restrict_group_prefix') == 'cloudnotes-users', 'Unexpected access policy; no change made'
+assert before['id'] == 'app-notes' and before['enabled']
+assert before.get('restrict_group_prefix') == 'notes-users', 'Unexpected access policy; no change made'
 if CALLBACK in before['redirect_uris']:
-    print('CloudNotes callback already registered; no changes made.')
+    print('Notes callback already registered; no changes made.')
     raise SystemExit(0)
 # Preserve a local snapshot before the mutation. Do not print the complete client configuration.
-backup = Path('/home/ubuntu/docker/cloudnotes') / ('rauthy-client-before-callback-'+datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ')+'.json')
+backup = Path('/home/ubuntu/docker/notes') / ('rauthy-client-before-callback-'+datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ')+'.json')
 fd = os.open(backup, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
 with os.fdopen(fd, 'w') as stream:
     json.dump(before, stream)
-write = """const c=JSON.parse(require('node:fs').readFileSync(0,'utf8'));const headers={Authorization:'API-Key panel$'+c.key,'Content-Type':'application/json'};const stable=x=>JSON.stringify(Object.fromEntries(Object.entries(x).filter(([k])=>k!=='redirect_uris').sort(([a],[b])=>a.localeCompare(b))));(async()=>{const next={...c.before,redirect_uris:[...c.before.redirect_uris,c.callback]};let r=await fetch(c.url,{method:'PUT',headers,body:JSON.stringify(next)});if(!r.ok)throw Error('Callback update: '+r.status);r=await fetch(c.url,{headers});if(!r.ok)throw Error('Verification: '+r.status);const after=await r.json();if(stable(c.before)!==stable(after)||!after.redirect_uris.includes(c.callback)||!c.before.redirect_uris.every(u=>after.redirect_uris.includes(u))){const restored=await fetch(c.url,{method:'PUT',headers,body:JSON.stringify(c.before)});throw Error('Unexpected config difference; restoration status '+restored.status);}console.log('CloudNotes callback registered. Existing redirects and cloudnotes-users restriction preserved.');})().catch(e=>{console.error(e.message);process.exitCode=1;});"""
+write = """const c=JSON.parse(require('node:fs').readFileSync(0,'utf8'));const headers={Authorization:'API-Key panel$'+c.key,'Content-Type':'application/json'};const stable=x=>JSON.stringify(Object.fromEntries(Object.entries(x).filter(([k])=>k!=='redirect_uris').sort(([a],[b])=>a.localeCompare(b))));(async()=>{const next={...c.before,redirect_uris:[...c.before.redirect_uris,c.callback]};let r=await fetch(c.url,{method:'PUT',headers,body:JSON.stringify(next)});if(!r.ok)throw Error('Callback update: '+r.status);r=await fetch(c.url,{headers});if(!r.ok)throw Error('Verification: '+r.status);const after=await r.json();if(stable(c.before)!==stable(after)||!after.redirect_uris.includes(c.callback)||!c.before.redirect_uris.every(u=>after.redirect_uris.includes(u))){const restored=await fetch(c.url,{method:'PUT',headers,body:JSON.stringify(c.before)});throw Error('Unexpected config difference; restoration status '+restored.status);}console.log('Notes callback registered. Existing redirects and notes-users restriction preserved.');})().catch(e=>{console.error(e.message);process.exitCode=1;});"""
 result = node(write, {**config, 'before': before, 'callback': CALLBACK})
 print(result.decode().strip())

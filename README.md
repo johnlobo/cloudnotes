@@ -1,4 +1,4 @@
-# CloudNotes
+# Notes
 
 Aplicación privada de notas con libretas, etiquetas, favoritos, papelera, editor enriquecido e importación de Evernote (ENEX). Identidad y almacenamiento en [LoboBase](https://github.com/johnlobo/LoboBase), con Rauthy y un PocketBase propio.
 
@@ -22,7 +22,7 @@ El servidor obtiene la configuración OIDC de PocketBase, conserva el verificado
 
 Los datos y adjuntos se guardan en PocketBase. Las reglas importadas controlan el propietario y las relaciones. El servidor sanea el HTML, valida los adjuntos referenciados y envía `X-Expected-Version` al guardar para evitar sobrescribir cambios de otra ventana. Si hay un conflicto, conserva el borrador y permite descargarlo antes de abrir la versión del servidor.
 
-Las imágenes y descargas pasan por la API autenticada de CloudNotes. El servidor solicita el token temporal del archivo a PocketBase; las notas solo conservan referencias estables `/api/attachments/<id>`. No se graban tokens caducables en el HTML. Al salir se borra la sesión de CloudNotes; la sesión de Rauthy permanece abierta, como describe LoboBase.
+Las imágenes y descargas pasan por la API autenticada de Notes. El servidor solicita el token temporal del archivo a PocketBase; las notas solo conservan referencias estables `/api/attachments/<id>`. No se graban tokens caducables en el HTML. Al salir se borra la sesión de Notes; la sesión de Rauthy permanece abierta, como describe LoboBase.
 
 ## Pegar imágenes
 
@@ -60,10 +60,10 @@ Estas pruebas usan usuarios y tokens locales; la ventana emergente real de Rauth
 
 - `Dockerfile`: Next.js standalone en Node 24, usuario sin privilegios, sin SQLite ni volumen local de notas.
 - `compose.yml`: red externa `proxy`, sin publicar puertos al host.
-- `deploy/cloudnotes.caddy`: sitio provisional `notes.vps1.digitalpartners.es`, separado del API `cloudnotes.apps.vps1.digitalpartners.es`.
-- GitHub Actions: comprobaciones en CI y, al publicar una release, imagen GHCR y despliegue SSH en `/home/ubuntu/docker/cloudnotes`.
+- `deploy/notes.caddy`: sitio provisional `notes.vps1.digitalpartners.es`, separado del API `notes.apps.vps1.digitalpartners.es`.
+- GitHub Actions: comprobaciones en CI y, al publicar una release, imagen GHCR y despliegue SSH en `/home/ubuntu/docker/notes`.
 
-La acción presupone un repositorio `johnlobo/cloudnotes` y los secretos `SSH_HOST`, `SSH_PORT`, `SSH_USER` y `SSH_PRIVATE_KEY`, además del entorno `production`. La release comprueba que los cuatro secretos SSH estén configurados antes de construir la imagen. `deploy/install.sh` prepara `/home/ubuntu/docker/cloudnotes`, instala Compose, espera a que la aplicación responda y añade su bloque de Caddy si no existe, con copia de seguridad, validación y restauración en caso de fallo. Usa el Caddy existente en `/home/ubuntu/docker/caddy/Caddyfile`, su contenedor `caddy` y la red `proxy`, siguiendo Go. La acción comprueba después la URL HTTPS pública. No configura secretos ni modifica LoboBase.
+La acción presupone un repositorio `johnlobo/notes` y los secretos `SSH_HOST`, `SSH_PORT`, `SSH_USER` y `SSH_PRIVATE_KEY`, además del entorno `production`. La release comprueba que los cuatro secretos SSH estén configurados antes de construir la imagen. `deploy/install.sh` prepara `/home/ubuntu/docker/notes`, instala Compose, espera a que la aplicación responda y añade su bloque de Caddy si no existe, con copia de seguridad, validación y restauración en caso de fallo. Usa el Caddy existente en `/home/ubuntu/docker/caddy/Caddyfile`, su contenedor `caddy` y la red `proxy`, siguiendo Go. La acción comprueba después la URL HTTPS pública. No configura secretos ni modifica LoboBase.
 
 Las copias de los datos corresponden a LoboBase (PocketBase y adjuntos). El contenedor web no contiene una segunda base de datos. No se migra automáticamente ningún archivo SQLite de la implementación anterior.
 
@@ -71,16 +71,16 @@ Las copias de los datos corresponden a LoboBase (PocketBase y adjuntos). El cont
 
 ### Clave SSH de despliegue
 
-La clave de LinkSafe en este VPS tiene un comando forzado que solo ejecuta su propio despliegue, por lo que no sirve para CloudNotes. Los secretos de host, puerto y usuario se reutilizan; `SSH_PRIVATE_KEY` de CloudNotes contiene una clave nueva y exclusiva. Su parte pública está en `deploy/cloudnotes-ci.pub`. Nunca se guarda la parte privada en el repositorio.
+La clave de LinkSafe en este VPS tiene un comando forzado que solo ejecuta su propio despliegue, por lo que no sirve para Notes. Los secretos de host, puerto y usuario se reutilizan; `SSH_PRIVATE_KEY` de Notes contiene una clave nueva y exclusiva. Su parte pública está en `deploy/notes-ci.pub`. Nunca se guarda la parte privada en el repositorio.
 
 Antes del primer despliegue, un administrador debe autorizarla una sola vez en el VPS, como `ubuntu`:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/johnlobo/cloudnotes/main/deploy/authorize-cloudnotes-key.sh | bash
+curl -fsSL https://raw.githubusercontent.com/johnlobo/notes/main/deploy/authorize-notes-key.sh | bash
 ```
 
-El script conserva las claves existentes y añade la de CloudNotes con `restrict` (sin PTY ni reenvíos SSH). Esta clave permite ejecutar los comandos necesarios para instalar el contenedor y configurar Caddy con los permisos del usuario de despliegue. El workflow exige además un marcador con el SHA desplegado: una clave que ejecute otro comando forzado no se considera un despliegue correcto.
+El script conserva las claves existentes y añade la de Notes con `restrict` (sin PTY ni reenvíos SSH). Esta clave permite ejecutar los comandos necesarios para instalar el contenedor y configurar Caddy con los permisos del usuario de despliegue. El workflow exige además un marcador con el SHA desplegado: una clave que ejecute otro comando forzado no se considera un despliegue correcto.
 
-### Callback OIDC de CloudNotes
+### Callback OIDC de Notes
 
-El cliente Rauthy `app-cloudnotes` debe autorizar `https://notes.vps1.digitalpartners.es/auth/callback` además de la ruta original de PocketBase. El workflow manual `Configure same-tab CloudNotes login` añade solo esa URL, con una copia previa de la configuración en el VPS y verificación de que se conservan los demás ajustes, incluida la restricción `cloudnotes-users`. La clave del panel se utiliza dentro del VPS y no sale en logs ni llega al navegador. No modifica `users`, colecciones, grupos ni usuarios de Rauthy.
+El cliente Rauthy `app-notes` debe autorizar `https://notes.vps1.digitalpartners.es/auth/callback` además de la ruta original de PocketBase. El workflow manual `Configure same-tab Notes login` añade solo esa URL, con una copia previa de la configuración en el VPS y verificación de que se conservan los demás ajustes, incluida la restricción `notes-users`. La clave del panel se utiliza dentro del VPS y no sale en logs ni llega al navegador. No modifica `users`, colecciones, grupos ni usuarios de Rauthy.

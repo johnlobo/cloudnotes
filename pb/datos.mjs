@@ -47,24 +47,24 @@ try {
       email, name, password, passwordConfirm: password, verified: true,
     });
     const book = await ensure('notebooks', 'owner = {:owner} && name = {:name}', {
-      owner: user.id, name: 'CloudNotes · Ejemplos',
-    }, { owner: user.id, name: 'CloudNotes · Ejemplos' });
+      owner: user.id, name: 'Notes · Ejemplos',
+    }, { owner: user.id, name: 'Notes · Ejemplos' });
     for (const [slug, title, content, text, favorite] of [
-      ['bienvenida', 'Bienvenido a CloudNotes', '<h2>Un lugar para tus ideas</h2><p>Esta es una nota de ejemplo. Puedes editarla, etiquetarla o enviarla a la papelera.</p>', 'Un lugar para tus ideas. Esta es una nota de ejemplo. Puedes editarla, etiquetarla o enviarla a la papelera.', true],
+      ['bienvenida', 'Bienvenido a Notes', '<h2>Un lugar para tus ideas</h2><p>Esta es una nota de ejemplo. Puedes editarla, etiquetarla o enviarla a la papelera.</p>', 'Un lugar para tus ideas. Esta es una nota de ejemplo. Puedes editarla, etiquetarla o enviarla a la papelera.', true],
       ['migracion', 'Preparar la migración de Evernote', '<h2>Primeros pasos</h2><ol><li>Exportar una libreta de Evernote en formato ENEX.</li><li>Importar primero una muestra pequeña.</li><li>Comprobar texto, etiquetas, imágenes y adjuntos.</li></ol>', 'Primeros pasos: exportar una libreta ENEX; importar una muestra; comprobar texto, etiquetas, imágenes y adjuntos.', false],
     ]) {
-      const hash = createHash('sha256').update(`cloudnotes-demo-v1:${email}:${slug}`).digest('hex');
+      const hash = createHash('sha256').update(`notes-demo-v1:${email}:${slug}`).digest('hex');
       const note = await ensure('notes', 'owner = {:owner} && source_hash = {:hash}', { owner: user.id, hash }, {
         owner: user.id, notebook: book.id, title, content, text,
-        tags: ['Ejemplo', 'CloudNotes'], favorite, deleted: false, version: 1,
+        tags: ['Ejemplo', 'Notes'], favorite, deleted: false, version: 1,
         source_hash: hash, source_created: '2026-12-15 10:00:00.000Z', source_updated: '2026-12-15 10:00:00.000Z',
       });
       if (slug === 'bienvenida') {
         await ensure('attachments', 'owner = {:owner} && note = {:note} && filename = {:filename}', {
-          owner: user.id, note: note.id, filename: 'ejemplo-cloudnotes.txt',
+          owner: user.id, note: note.id, filename: 'ejemplo-notes.txt',
         }, {
-          owner: user.id, note: note.id, filename: 'ejemplo-cloudnotes.txt', mime: 'text/plain',
-          file: new Blob(['Archivo de ejemplo privado de CloudNotes.\n'], { type: 'text/plain' }),
+          owner: user.id, note: note.id, filename: 'ejemplo-notes.txt', mime: 'text/plain',
+          file: new Blob(['Archivo de ejemplo privado de Notes.\n'], { type: 'text/plain' }),
         });
       }
     }

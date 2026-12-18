@@ -1,11 +1,11 @@
 services:
-  cloudnotes:
-    image: ghcr.io/johnlobo/cloudnotes:latest
-    container_name: cloudnotes
+  notes:
+    image: ghcr.io/johnlobo/notes:latest
+    container_name: notes
     restart: unless-stopped
     environment:
       PUBLIC_BASE_URL: https://notes.vps1.digitalpartners.es
-      POCKETBASE_URL: https://cloudnotes.apps.vps1.digitalpartners.es
+      POCKETBASE_URL: https://notes.apps.vps1.digitalpartners.es
       TZ: Europe/Madrid
     networks: [proxy]
     mem_limit: 512m
