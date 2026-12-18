@@ -24,6 +24,10 @@ Los datos y adjuntos se guardan en PocketBase. Las reglas importadas controlan e
 
 Las imágenes y descargas pasan por la API autenticada de Notes. El servidor solicita el token temporal del archivo a PocketBase; las notas solo conservan referencias estables `/api/attachments/<id>`. No se graban tokens caducables en el HTML. Al salir se borra la sesión de Notes; la sesión de Rauthy permanece abierta, como describe LoboBase.
 
+## Formato y tablas
+
+El botón **Tachado** aplica o quita el formato al texto seleccionado (también Ctrl/Cmd+Mayús+S). **Insertar tabla** permite elegir entre 1 y 20 filas y columnas y añadir una primera fila de encabezado. Al situar el cursor dentro de una tabla aparecen los controles para añadir o eliminar filas y columnas, alternar el encabezado, combinar celdas seleccionadas, dividirlas y eliminar la tabla. Puedes arrastrar los bordes de las columnas para ajustar su ancho. Los cambios se guardan automáticamente y se pueden deshacer.
+
 ## Pegar imágenes
 
 Copia una imagen o captura al portapapeles, coloca el cursor en el contenido de una nota y pulsa **Ctrl+V** (o **Cmd+V** en Mac). Se pueden pegar varias imágenes; se suben como adjuntos privados y se insertan en la posición original del cursor. El editor muestra el progreso durante la subida y guarda el contenido automáticamente. El pegado de texto conserva su comportamiento habitual.

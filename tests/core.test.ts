@@ -23,3 +23,8 @@ describe('HTML',()=>{
   expect(html).not.toContain('script');expect(html).not.toContain('onerror');expect(html).not.toContain('tracker.test');expect(html).not.toContain('iframe');expect(html).toContain('<p>Seguro</p>');
  });
 });
+
+it('preserves editable table spans and widths without arbitrary styles',()=>{
+ const html=cleanHtml('<p><s>Tachado</s></p><table><tbody><tr><th colspan="2" colwidth="100,150" style="background:red">Cabecera</th></tr><tr><td rowspan="2" colwidth="99999">Dato</td><td colwidth="bad">Otro</td></tr></tbody></table>');
+ expect(html).toContain('<s>Tachado</s>');expect(html).toContain('colspan="2"');expect(html).toContain('rowspan="2"');expect(html).toContain('colwidth="100,150"');expect(html).not.toContain('99999');expect(html).not.toContain('bad');expect(html).not.toContain('style=');
+});
