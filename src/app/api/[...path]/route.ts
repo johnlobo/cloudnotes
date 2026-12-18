@@ -43,6 +43,12 @@ async function handle(request:Request){
     const row=await pb.collection('attachments').create({owner,note:id,filename:name,mime,file:new File([new Uint8Array(bytes)],name,{type:mime})});return json(attachment(row,bytes.length),201);
    }
   }
+  if(path[0]==='attachments'&&path.length===2&&path[1]&&method==='DELETE'){
+   const row=await pb.collection('attachments').getOne(path[1]),parent=await note(pb,row.note);
+   assert(!parent.deleted,'Restaura la nota antes de eliminar adjuntos');
+   if([...parent.content.matchAll(/\/api\/attachments\/([a-z0-9-]+)/g)].some(match=>match[1]===row.id))throw new HttpError(409,'Primero quita la imagen o el enlace del texto de la nota y vuelve a eliminar el adjunto.');
+   await pb.collection('attachments').delete(row.id);return json({deleted:true});
+  }
   if(path[0]==='attachments'&&path[1]&&method==='GET'){
    const row=await pb.collection('attachments').getOne(path[1]),token=await pb.files.getToken();
    const file=await fetch(pb.files.getURL(row,row.file,{token}),{cache:'no-store',redirect:'error'});if(!file.ok)throw new HttpError(file.status===404?404:502,'No se pudo recuperar el archivo');
@@ -62,4 +68,4 @@ async function handle(request:Request){
   return NextResponse.json({error:message},{status,headers:{'Cache-Control':'no-store'}});
  }
 }
-export const GET=handle;export const POST=handle;export const PUT=handle;
+export const GET=handle;export const POST=handle;export const PUT=handle;export const DELETE=handle;

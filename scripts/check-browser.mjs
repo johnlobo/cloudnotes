@@ -162,6 +162,33 @@ import assert from 'node:assert/strict';
   await table.locator('td').first().click();await page.getByRole('button',{name:'Eliminar tabla',exact:true}).click();await page.waitForFunction(()=>document.querySelector('.save-status')?.textContent?.trim()==='Guardado');
   await page.reload();await page.locator('.note-card').filter({hasText:'Edición desde el navegador'}).click();assert.equal(await table.count(),0);
   console.log('PASS: strikethrough, table insertion, row/column edits, headers, merge/split, deletion, undo and persistence');
+  // Alt shortcuts affect the editor selection, preserve existing shortcuts and expose English names.
+  await endOfNote();await page.keyboard.press('Enter');
+  for(const [key,text,tag,label,english] of [['B','Bold shortcut','strong','Negrita','Bold'],['I','Italic shortcut','em','Cursiva','Italic'],['U','Underline shortcut','u','Subrayado','Underline'],['S','Strike shortcut','s','Tachado','Strikethrough']]){
+   const button=page.getByRole('button',{name:label,exact:true});assert((await button.getAttribute('title')).includes(english+' ·'));assert.equal(await button.getAttribute('aria-keyshortcuts'),'Alt+'+key);if(await button.getAttribute('aria-pressed')==='true')await button.click();
+   await page.keyboard.press('Alt+Key'+key);await page.keyboard.type(text);await page.keyboard.press('Alt+Key'+key);await page.keyboard.press('Enter');await page.locator('.note-content '+tag).filter({hasText:text}).waitFor();
+  }
+  for(const [key,selector] of [['H','h2'],['L','ul:not([data-type])'],['O','ol'],['C','ul[data-type="taskList"]'],['Q','blockquote']]){
+   await page.keyboard.press('Alt+Key'+key);await page.locator('.note-content '+selector).waitFor();await page.keyboard.press('Alt+Key'+key);
+  }
+  page.once('dialog',dialog=>dialog.accept('https://example.com'));
+  await page.keyboard.press('Alt+KeyK');await page.keyboard.type('Shortcut link');await page.locator('.note-content a[href="https://example.com"]').waitFor();
+  await endOfNote();await page.keyboard.press('ArrowRight');await page.keyboard.press('Enter');await page.keyboard.press('Alt+KeyT');await page.getByRole('form',{name:'Insertar tabla',exact:true}).waitFor();await page.getByRole('button',{name:'Cancelar',exact:true}).click();
+  await endOfNote();await page.keyboard.type(' Undo marker');await page.keyboard.press('Alt+KeyZ');await page.waitForFunction(()=>!document.querySelector('.note-content').textContent.includes('Undo marker'));await page.keyboard.press('Alt+KeyY');await page.waitForFunction(()=>document.querySelector('.note-content').textContent.includes('Undo marker'));
+  await page.waitForFunction(()=>document.querySelector('.save-status')?.textContent?.trim()==='Guardado');
+  const imagePath=await page.locator('.note-content img').first().getAttribute('src');
+  await page.locator('.attachment-row').filter({has:page.locator(`a[href="${imagePath}"]`)}).getByRole('button').click();
+  await page.locator('.error-banner').filter({hasText:'Primero quita la imagen o el enlace'}).waitFor();assert.equal((await page.request.get(origin+imagePath)).status(),200);await page.getByRole('button',{name:'Cerrar aviso'}).click();
+  await endOfNote();await page.locator('input[type="file"]').first().setInputFiles({name:'deletion-test.txt',mimeType:'text/plain',buffer:Buffer.from('Delete only this test attachment')});
+  const link=page.locator('.note-content a').filter({hasText:'deletion-test.txt'});await link.waitFor();const deletePath=await link.getAttribute('href');
+  await link.evaluate(element=>{const range=document.createRange();range.selectNode(element);const selection=getSelection();selection.removeAllRanges();selection.addRange(range);element.closest('.note-content').focus();document.dispatchEvent(new Event('selectionchange'));});await page.keyboard.press('Backspace');await link.waitFor({state:'hidden'});
+  const deleteButton=page.getByRole('button',{name:'Eliminar adjunto: deletion-test.txt',exact:true});
+  page.once('dialog',dialog=>dialog.dismiss());await deleteButton.click();assert.equal((await page.request.get(origin+deletePath)).status(),200);
+  await page.route('**'+deletePath,route=>route.request().method()==='DELETE'?route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'Borrado no disponible (prueba)'})}):route.continue());
+  page.once('dialog',dialog=>dialog.accept());await deleteButton.click();await page.locator('.error-banner').filter({hasText:'Borrado no disponible'}).waitFor();assert.equal((await page.request.get(origin+deletePath)).status(),200);await page.unroute('**'+deletePath);await page.getByRole('button',{name:'Cerrar aviso'}).click();
+  page.once('dialog',dialog=>dialog.accept());await deleteButton.click();await deleteButton.waitFor({state:'hidden'});assert.equal((await page.request.get(origin+deletePath)).status(),404);
+  await page.reload();await page.locator('.note-card').filter({hasText:'Edición desde el navegador'}).click();await page.getByLabel('Contenido de la nota').waitFor();assert.equal(await deleteButton.count(),0);assert.equal(await page.locator('.note-content img').count(),3);
+  console.log('PASS: Alt formatting shortcuts, English tooltips, attachment reference protection, cancel, failure and permanent deletion');
   await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'Notas',exact:true}).click();
   await page.getByRole('button',{name:'Abrir menú'}).click();await page.getByRole('button',{name:'Nueva libreta',exact:true}).click();
   await page.getByLabel('Nombre de la libreta').fill('Desde el móvil');await page.getByRole('button',{name:'Crear libreta',exact:true}).click();await page.getByRole('dialog').waitFor({state:'hidden'});

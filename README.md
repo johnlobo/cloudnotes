@@ -28,6 +28,29 @@ Las imágenes y descargas pasan por la API autenticada de Notes. El servidor sol
 
 El botón **Tachado** aplica o quita el formato al texto seleccionado (también Ctrl/Cmd+Mayús+S). **Insertar tabla** permite elegir entre 1 y 20 filas y columnas y añadir una primera fila de encabezado. Al situar el cursor dentro de una tabla aparecen los controles para añadir o eliminar filas y columnas, alternar el encabezado, combinar celdas seleccionadas, dividirlas y eliminar la tabla. Puedes arrastrar los bordes de las columnas para ajustar su ancho. Los cambios se guardan automáticamente y se pueden deshacer.
 
+## Atajos de teclado
+
+Con el foco en el contenido de la nota, los botones muestran el nombre en inglés y su atajo al pasar el ratón. Se mantienen los atajos habituales de Ctrl/Cmd.
+
+| Acción | Atajo |
+| --- | --- |
+| Bold · Negrita | Alt+B |
+| Italic · Cursiva | Alt+I |
+| Underline · Subrayado | Alt+U |
+| Strikethrough · Tachado | Alt+S |
+| Heading · Título | Alt+H |
+| Bullet list · Lista | Alt+L |
+| Ordered list · Lista numerada | Alt+O |
+| Checklist · Lista de tareas | Alt+C |
+| Quote · Cita | Alt+Q |
+| Link · Enlace | Alt+K |
+| Table · Insertar tabla | Alt+T |
+| Undo / Redo · Deshacer / Rehacer | Alt+Z / Alt+Y |
+
+## Eliminar adjuntos
+
+La papelera de cada archivo en **Adjuntos** permite eliminarlo definitivamente tras confirmar. Si sigue insertado en el texto, primero elimina la imagen o el enlace; quitarlo del texto conserva el archivo para deshacer. El borrado definitivo guarda antes los cambios pendientes y reinicia el historial de deshacer de esa nota para evitar recuperar referencias a archivos eliminados. Restaura las notas de la papelera antes de gestionar sus adjuntos.
+
 ## Pegar imágenes
 
 Copia una imagen o captura al portapapeles, coloca el cursor en el contenido de una nota y pulsa **Ctrl+V** (o **Cmd+V** en Mac). Se pueden pegar varias imágenes; se suben como adjuntos privados y se insertan en la posición original del cursor. El editor muestra el progreso durante la subida y guarda el contenido automáticamente. El pegado de texto conserva su comportamiento habitual.

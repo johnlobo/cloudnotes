@@ -256,6 +256,25 @@ def main():
                     assert web_request('GET', '/api/attachments/'+resource['id'])[0] == 401
                     status, file_content, _ = web_request('GET', '/api/attachments/'+resource['id'], cookie=acookie)
                     assert status == 200 and file_content == b'adjunto privado'
+                    delete_path = '/api/attachments/'+resource['id']
+                    assert web_request('DELETE', delete_path)[0] == 401
+                    assert web_request('DELETE', delete_path, cookie=bcookie)[0] == 404
+                    assert web_request('DELETE', delete_path, cookie=acookie, headers={'Origin': 'https://other.invalid'})[0] == 403
+                    saved['content'] = '<p><a href="'+delete_path+'">privado.txt</a></p>'
+                    status, saved, _ = web_request('PUT', '/api/notes/'+saved['id'], saved, acookie)
+                    assert status == 200
+                    assert web_request('DELETE', delete_path, cookie=acookie)[0] == 409
+                    assert web_request('GET', delete_path, cookie=acookie)[0] == 200
+                    saved.update(content='<p>Texto seguro</p>', deleted=True)
+                    status, saved, _ = web_request('PUT', '/api/notes/'+saved['id'], saved, acookie)
+                    assert status == 200
+                    assert web_request('DELETE', delete_path, cookie=acookie)[0] == 400
+                    saved['deleted'] = False
+                    status, saved, _ = web_request('PUT', '/api/notes/'+saved['id'], saved, acookie)
+                    assert status == 200
+                    assert web_request('DELETE', delete_path, cookie=acookie)[0] == 200
+                    assert web_request('GET', delete_path, cookie=acookie)[0] == 404
+                    print('PASS: attachment deletion enforces session, ownership, CSRF, live references and trash protection')
                     # A minimal real ENEX roundtrip through preview, confirm, file storage and dedupe.
                     enex = b'<en-export><note><title>Migrada</title><created>20261213T120000Z</created><updated>20261214T120000Z</updated><tag>Prueba</tag><content><![CDATA[<en-note><p>Desde Evernote</p><en-media type="text/plain" hash="5d41402abc4b2a76b9719d911017c592"/></en-note>]]></content><resource><data encoding="base64">aGVsbG8=</data><mime>text/plain</mime><resource-attributes><file-name>hola.txt</file-name></resource-attributes></resource></note></en-export>'
                     status, preview, _ = web_request('POST', '/api/imports', cookie=acookie, raw=enex)
